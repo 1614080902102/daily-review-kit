@@ -98,6 +98,27 @@ test("身体状态渲染成表格行", () => {
   assert.match(html, /<td>运动<\/td><td>散步 30min<\/td>/);
 });
 
+test("身体状态表格单元含冒号（如时间 23:51）不被误拆", () => {
+  const md = `# 2026-03-17 日记录
+
+> 每日一句：测试
+
+## 身体状态
+
+| 项目 | 记录 |
+|------|------|
+| 睡眠 | 入睡 23:51 / 起床 08:02 |
+| 运动 | 散步 30min（12:30） |
+
+## 明日三件事
+
+1. a
+`;
+  const html = buildCard(md, {});
+  assert.match(html, /<td>睡眠<\/td><td>入睡 23:51 \/ 起床 08:02<\/td>/);
+  assert.match(html, /<td>运动<\/td><td>散步 30min（12:30）<\/td>/);
+});
+
 test("今日完成各子项渲染为 li", () => {
   const html = buildCard(learningMd, {});
   assert.match(html, /<li>理解 Tool Calling<\/li>/);

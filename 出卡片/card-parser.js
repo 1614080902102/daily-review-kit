@@ -40,7 +40,19 @@
     const sec = sectionBetween(text, "## 身体状态", ["\n---", "\n## "]);
     if (!sec) return [];
 
-    const simpleRows = sec
+    // 优先按表格解析；表格单元里常含冒号（如 23:51），不能走 label：value 回退
+    const tableLines = sec.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
+    if (tableLines.length) {
+      return tableLines
+        .filter((l) => !l.includes("---"))
+        .slice(1)
+        .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()))
+        .filter((cols) => cols.length >= 2 && cols.some(Boolean))
+        .map((cols) => ({ label: cols[0], html: inlineFormat(cols[1]) }));
+    }
+
+    // 回退：`项目：值` 行格式
+    return sec
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean)
@@ -48,15 +60,6 @@
       .map((l) => l.match(/^([^：:]+)[：:]\s*(.+)$/))
       .filter(Boolean)
       .map((m) => ({ label: m[1].trim(), html: inlineFormat(m[2].trim()) }));
-    if (simpleRows.length) return simpleRows;
-
-    const tableLines = sec.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|"));
-    return tableLines
-      .filter((l) => !l.includes("---"))
-      .slice(1)
-      .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()))
-      .filter((cols) => cols.length >= 2 && cols.some(Boolean))
-      .map((cols) => ({ label: cols[0], html: inlineFormat(cols[1]) }));
   }
 
   function parseBodyRows(text) {
