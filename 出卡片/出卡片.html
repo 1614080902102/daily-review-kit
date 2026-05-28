@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>出卡片 · daily-review-kit</title>
+<style>
+  /* ---- 页面 UI（与卡片样式隔离）---- */
+  .ui { font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+        max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; color: #222; }
+  .ui h1 { font-size: 20px; margin: 0 0 6px; }
+  .ui p.hint { color: #666; font-size: 13px; margin: 0 0 18px; line-height: 1.6; }
+  .ui textarea { width: 100%; height: 280px; padding: 12px; font-size: 13px;
+        font-family: ui-monospace, "SF Mono", monospace; border: 1px solid #ccc;
+        border-radius: 8px; resize: vertical; box-sizing: border-box; }
+  .ui .row { display: flex; gap: 12px; align-items: center; margin: 14px 0; flex-wrap: wrap; }
+  .ui input[type=text] { padding: 8px 10px; font-size: 14px; border: 1px solid #ccc;
+        border-radius: 8px; }
+  .ui button { padding: 9px 18px; font-size: 14px; border: none; border-radius: 8px;
+        background: #2f6f63; color: #fff; cursor: pointer; }
+  .ui button:disabled { background: #bbb; cursor: not-allowed; }
+  .ui .err { color: #c0392b; font-size: 13px; min-height: 18px; }
+  .preview-wrap { margin-top: 24px; overflow: auto; }
+
+  /* ---- 卡片样式（移植自 template.html，全部前缀 .card-canvas）---- */
+  :root {
+    --ink-0: oklch(0.93 0.008 220);
+    --ink-1: oklch(0.96 0.006 220);
+    --rule: oklch(0.78 0.012 220);
+    --rule-soft: oklch(0.85 0.010 220);
+    --text: oklch(0.32 0.015 230);
+    --text-dim: oklch(0.50 0.014 225);
+    --text-mute: oklch(0.62 0.014 225);
+    --heading: oklch(0.22 0.018 230);
+    --accent: oklch(0.48 0.08 175);
+    --code-bg: oklch(0.88 0.012 220);
+    --code-fg: oklch(0.35 0.05 175);
+  }
+  .card-canvas { box-sizing: border-box; background: var(--ink-0); color: var(--text);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+    padding: 40px; width: 750px; position: relative;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  .card-canvas * { box-sizing: border-box; margin: 0; padding: 0; }
+  .card-canvas .card { background: var(--ink-1); border-radius: 14px;
+    padding: 52px 48px 44px; position: relative; }
+  .card-canvas .date { font-size: 12px; color: var(--text-mute); letter-spacing: 0.18em;
+    text-transform: uppercase; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+  .card-canvas .title { font-size: 34px; font-weight: 700; color: var(--heading);
+    letter-spacing: -0.01em; line-height: 1.15; margin-bottom: 22px; }
+  .card-canvas .quote { font-size: 17px; line-height: 1.7; color: var(--accent);
+    font-style: italic; padding: 14px 0 18px; border-top: 1px solid var(--rule-soft);
+    border-bottom: 1px solid var(--rule-soft); margin-bottom: 36px; }
+  .card-canvas .quote::before { content: "每日一句 / "; color: var(--text-mute);
+    font-style: normal; font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase;
+    margin-right: 4px; }
+  .card-canvas section { margin-bottom: 32px; }
+  .card-canvas section:last-of-type { margin-bottom: 0; }
+  .card-canvas h2 { font-size: 11px; font-weight: 600; color: var(--text-dim);
+    letter-spacing: 0.22em; text-transform: uppercase; padding-top: 14px;
+    border-top: 1px solid var(--rule); margin-bottom: 18px; display: flex;
+    align-items: baseline; gap: 12px; }
+  .card-canvas h2::before { content: attr(data-num); color: var(--accent);
+    font-variant-numeric: tabular-nums; font-weight: 600; }
+  .card-canvas h3 { font-size: 11px; color: var(--text-mute); letter-spacing: 0.16em;
+    text-transform: uppercase; margin: 18px 0 10px; font-weight: 600; }
+  .card-canvas section > h3:first-of-type { margin-top: 0; }
+  .card-canvas table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  .card-canvas td { padding: 10px 0; border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top; line-height: 1.65; overflow-wrap: break-word; word-break: break-all; }
+  .card-canvas td:first-child { color: var(--text-dim); white-space: nowrap; width: 96px;
+    font-weight: 500; padding-right: 20px; font-size: 14px; }
+  .card-canvas tr:last-child td { border-bottom: none; }
+  .card-canvas ul, .card-canvas ol { list-style: none; }
+  .card-canvas ul li { font-size: 16px; line-height: 1.75; color: var(--text);
+    padding-left: 18px; position: relative; margin-bottom: 4px; }
+  .card-canvas ul li::before { content: ""; position: absolute; left: 2px; top: 0.7em;
+    width: 6px; height: 1px; background: var(--accent); }
+  .card-canvas .block-label { font-size: 11px; color: var(--text-mute); font-weight: 600;
+    letter-spacing: 0.16em; text-transform: uppercase; margin: 20px 0 10px; }
+  .card-canvas .mood { font-size: 17px; line-height: 1.85; color: var(--text); padding: 4px 0 0; }
+  .card-canvas .tomorrow ol { counter-reset: step; }
+  .card-canvas .tomorrow ol li { font-size: 17px; line-height: 1.6; color: var(--text);
+    counter-increment: step; padding: 10px 0 10px 44px; position: relative;
+    border-bottom: 1px solid var(--rule-soft); }
+  .card-canvas .tomorrow ol li:last-child { border-bottom: none; }
+  .card-canvas .tomorrow ol li::before { content: counter(step, decimal-leading-zero);
+    position: absolute; left: 0; top: 10px; font-size: 15px; color: var(--accent);
+    font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.05em; }
+  .card-canvas .footer { text-align: right; margin-top: 40px; padding-top: 18px;
+    border-top: 1px solid var(--rule); font-size: 11px; color: var(--text-mute);
+    letter-spacing: 0.25em; text-transform: uppercase; }
+  .card-canvas .watermark { position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; }
+  .card-canvas .watermark span { font-size: 24px; font-weight: 500;
+    color: rgba(80, 50, 20, 0.045); transform: rotate(-28deg); white-space: nowrap;
+    letter-spacing: 0.4em; user-select: none; }
+  .card-canvas code { background: var(--code-bg); color: var(--code-fg); padding: 1px 6px;
+    border-radius: 4px; font-family: "SF Mono", "JetBrains Mono", ui-monospace, monospace;
+    font-size: 13.5px; overflow-wrap: break-word; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="ui">
+  <h1>出卡片</h1>
+  <p class="hint">把填好的「每日记录」Markdown 全文粘进下面，点「生成卡片」预览，再点「下载 PNG」。全程离线，不上传任何内容。</p>
+  <textarea id="md" placeholder="在此粘贴你当天的 Markdown 日记全文…"></textarea>
+  <div class="row">
+    <label>署名（可选）：<input type="text" id="sign" placeholder="留空则不显示水印/落款"></label>
+    <button id="gen">生成卡片</button>
+    <button id="dl" disabled>下载 PNG</button>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="preview-wrap"><div id="preview"></div></div>
+</div>
+
+<script src="card-parser.js"></script>
+<script src="vendor/html-to-image.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let currentDate = "";
+
+  $("gen").addEventListener("click", () => {
+    $("err").textContent = "";
+    const md = $("md").value;
+    if (!md.trim()) { $("err").textContent = "请先粘贴 Markdown 内容。"; return; }
+    try {
+      const inner = window.CardParser.buildCard(md, { sign: $("sign").value });
+      currentDate = (md.match(/^#\s+(\d{4}-\d{2}-\d{2})\s+日记录/m) || [, ""])[1].replace(/-/g, "");
+      $("preview").innerHTML = '<div class="card-canvas" id="canvas">' + inner + "</div>";
+      $("dl").disabled = false;
+    } catch (e) {
+      $("err").textContent = "解析失败：" + e.message;
+    }
+  });
+
+  $("dl").addEventListener("click", async () => {
+    const node = $("canvas");
+    if (!node) return;
+    $("dl").disabled = true;
+    $("dl").textContent = "生成中…";
+    try {
+      const dataUrl = await window.htmlToImage.toPng(node, { pixelRatio: 2 });
+      const a = document.createElement("a");
+      a.download = (currentDate || "daily-card") + ".png";
+      a.href = dataUrl;
+      a.click();
+    } catch (e) {
+      $("err").textContent = "截图失败：" + e.message;
+    } finally {
+      $("dl").disabled = false;
+      $("dl").textContent = "下载 PNG";
+    }
+  });
+</script>
+</body>
+</html>
