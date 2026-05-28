@@ -123,10 +123,10 @@ test("明日三件事渲染为有序列表项", () => {
   assert.match(html, /<li>早点睡<\/li>/);
 });
 
-test("通用版（无学习记录）不渲染 §03 学习记录段", () => {
+test("通用版（无学习记录）不渲染学习记录段，且编号连续无跳号", () => {
   const html = buildCard(genericMd, {});
   assert.ok(!html.includes("学习记录"), "通用版不应出现学习记录段标题");
-  assert.ok(!html.includes("data-num=\"§03\""), "通用版不应有 §03");
+  assert.match(html, /data-num="§03">心情与感受/, "无学习段时心情应顺延为 §03，不留空号");
 });
 
 test("空的今日完成子项不渲染该 h3", () => {

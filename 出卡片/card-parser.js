@@ -140,17 +140,20 @@
     const learningBlock = (label, items) =>
       items ? `<div class="block-label">${label}</div><ul>${items}</ul>` : "";
 
+    let num = 0;
+    const tag = () => `§${String(++num).padStart(2, "0")}`;
+
     const sections = [];
     sections.push(
-      `<section><h2 data-num="§01">身体状态</h2><table>${bodyRows}</table></section>`
+      `<section><h2 data-num="${tag()}">身体状态</h2><table>${bodyRows}</table></section>`
     );
     const completed = sub("学习", study) + sub("工作 / 项目", work) + sub("生活事务", life);
     if (completed) {
-      sections.push(`<section><h2 data-num="§02">今日完成</h2>${completed}</section>`);
+      sections.push(`<section><h2 data-num="${tag()}">今日完成</h2>${completed}</section>`);
     }
     if (hasLearning) {
       sections.push(
-        `<section><h2 data-num="§03">学习记录</h2>` +
+        `<section><h2 data-num="${tag()}">学习记录</h2>` +
           (learningRows ? `<table>${learningRows}</table>` : "") +
           learningBlock("卡点", blockers) +
           learningBlock("明日继续", tomorrowContinue) +
@@ -159,12 +162,12 @@
     }
     if (mood) {
       sections.push(
-        `<section><h2 data-num="§04">心情与感受</h2><div class="mood">${mood}</div></section>`
+        `<section><h2 data-num="${tag()}">心情与感受</h2><div class="mood">${mood}</div></section>`
       );
     }
     if (tomorrow) {
       sections.push(
-        `<section class="tomorrow"><h2 data-num="§05">明日三件事</h2><ol>${tomorrow}</ol></section>`
+        `<section class="tomorrow"><h2 data-num="${tag()}">明日三件事</h2><ol>${tomorrow}</ol></section>`
       );
     }
 
